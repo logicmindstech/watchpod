@@ -1203,4 +1203,40 @@ wpOpenShared();
  stopDrama=function(){turn++;stop()};
 })();
 </script>
+<style>
+#dramaVideo:fullscreen{background:#000}
+.wp-fsbtn{position:absolute;top:10px;right:10px;z-index:6;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:18px}
+.wp-fs:fullscreen{background:#000;width:100%;height:100%}
+.wp-fs:fullscreen video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}
+</style>
+<script>
+(function(){
+  var v=document.getElementById('dramaVideo'), ad=document.getElementById('wpAdBox');
+  if(!v||!ad) return;
+  var wrap=v.parentElement; wrap.classList.add('wp-fs');
+
+  // Full screen button for the whole player
+  if(wrap.requestFullscreen){
+    v.setAttribute('controlsList','nodownload nofullscreen');
+    var b=document.createElement('button');
+    b.type='button'; b.className='wp-fsbtn'; b.textContent='⛶';
+    b.setAttribute('aria-label','Full screen');
+    b.onclick=function(){
+      if(document.fullscreenElement) document.exitFullscreen();
+      else wrap.requestFullscreen();
+    };
+    wrap.appendChild(b);
+    document.addEventListener('fullscreenchange',function(){
+      setTimeout(function(){window.dispatchEvent(new Event('resize'))},300);
+    });
+  }
+
+  // Backup: if only the video is full screen when an ad starts, exit
+  new MutationObserver(function(){
+    if(ad.hidden) return;
+    if(document.fullscreenElement===v) document.exitFullscreen();
+    if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
+  }).observe(ad,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 </body></html>
