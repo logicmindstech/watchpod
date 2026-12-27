@@ -693,7 +693,8 @@ async function loadDramas(){if(!sb)return;let r=await sb.from('dramas').select('
   if(r.error)r=await sb.from('dramas').select('*').eq('published',true).order('created_at',{ascending:false});
   if(!r.error&&r.data){DRAMAS=r.data.map(x=>({id:x.id,t:x.title,src:x.poster_url,video:x.video_url,eps:(x.episodes||[]).filter(p=>p.published&&p.video_url).sort((p,q)=>p.ep_number-q.ep_number).map(p=>({n:p.ep_number,title:p.title,video:p.video_url}))}));renderTiles($('q').value);if(window.wpOpenShared)wpOpenShared()}}
  let CUR=null;
- const epUrl=(d,i)=>d&&d.eps&&d.eps.length?d.eps[i].video:((d&&d.video)||null);
+ const rawUrl=(d,i)=>d&&d.eps&&d.eps.length?d.eps[i].video:((d&&d.video)||null);
+ const epUrl=(d,i)=>{const u=rawUrl(d,i);return(u&&window.wpSigned&&window.wpSigned[u])||u};
  function renderEps(){const d=CUR&&CUR.d,eps=(d&&d.eps)||[];$('epBar').classList.toggle('hidden',eps.length<2);$('epBar').innerHTML=eps.map((p,i)=>`<button class="epb ghost ${i===CUR.i?'on':''}" title="${safeText(p.title||'')}" onclick="playEp(${i})">Ep ${p.n}</button>`).join('');if(eps.length)$('playingName').textContent=d.t+' · Episode '+eps[CUR.i].n}
  function playEp(i){if(!CUR||!CUR.d)return;CUR.i=i;const v=$('dramaVideo');v.src=epUrl(CUR.d,i);v.load();renderEps();wpPlayEpisode()}
  $('dramaVideo').addEventListener('ended',()=>{if(CUR&&CUR.d&&CUR.d.eps&&CUR.i<CUR.d.eps.length-1){const next=CUR.i+1;setTimeout(()=>playEp(next),0)}});
@@ -773,7 +774,7 @@ async function sync(){if(!sb)return;
  else{Object.assign(state,{coins:0,watchCoins:0,adCount:0,adCycleStart:null,lastWaveAt:null,history:[],orders:[]});ISADMIN=false}
  renderAuth();render()}
 const PF_STEPS=['Pending','Approved','Preparing','Shipped','Delivered'];
-const PF_SIGNED_OUT=`<h2>Sign in or create an account</h2><p class="muted">Watching is free for everyone. An account lets you earn, keep and redeem PodCoins on any device.</p><form onsubmit="signIn(event)"><label class="muted" for="pEmail">Email</label><input class="field" id="pEmail" type="email" required autocomplete="username"><label class="muted" for="pPass">Password (6+ characters)</label><input class="field" id="pPass" type="password" required minlength="6" autocomplete="current-password"><div class="actionrow"><button type="submit">Sign in</button><button type="button" class="ghost" onclick="signUp()">Create account</button></div><button type="button" class="link" onclick="openReset()">Forgot password?</button></form><div class="notice" id="pMsg" hidden></div>`;
+const PF_SIGNED_OUT=`<h2>Sign in or create an account</h2><p class="muted">Sign in to watch. Your account also lets you earn, keep and redeem PodCoins on any device.</p><form onsubmit="signIn(event)"><label class="muted" for="pEmail">Email</label><input class="field" id="pEmail" type="email" required autocomplete="username"><label class="muted" for="pPass">Password (6+ characters)</label><input class="field" id="pPass" type="password" required minlength="6" autocomplete="current-password"><div class="actionrow"><button type="submit">Sign in</button><button type="button" class="ghost" onclick="signUp()">Create account</button></div><button type="button" class="link" onclick="openReset()">Forgot password?</button></form><div class="notice" id="pMsg" hidden></div>`;
 function renderAuth(){
  const c=$('authCard');
  if(!USER){c.className='card';c.style.maxWidth='460px';c.innerHTML=PF_SIGNED_OUT;return}
@@ -1157,5 +1158,30 @@ window.wpOpenShared=function(){
  document.body.appendChild(box);
 };
 wpOpenShared();
+</script>
+<script>
+/* Videos are for signed-in users: get a temporary link before playing */
+(function(){
+ window.wpSigned={};
+ let turn=0;
+ async function unlock(d,i){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){alert('Please sign in or create a free account to watch.');go('profile');return false}
+  const url=rawUrl(d,i),m=url&&url.match(/\/storage\/v1\/object\/(?:public|sign)\/videos\/([^?]+)/);
+  if(!m)return true;
+  const r=await sb.storage.from('videos').createSignedUrl(decodeURIComponent(m[1]),7200);
+  if(r.error){alert('Could not load this video: '+r.error.message);return false}
+  window.wpSigned[url]=r.data.signedUrl;return true}
+ const start=startDrama,next=playEp;
+ startDrama=async function(name,i){
+  const mine=++turn,d=DRAMAS.find(x=>x.t===name);
+  if(await unlock(d,i||0)&&mine===turn)start(name,i)};
+ playEp=async function(i){
+  if(!CUR||!CUR.d)return;
+  const mine=++turn;
+  if(await unlock(CUR.d,i)&&mine===turn)next(i)};
+ const stop=stopDrama;
+ stopDrama=function(){turn++;stop()};
+})();
 </script>
 </body></html>
