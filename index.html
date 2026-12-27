@@ -383,7 +383,7 @@ const SUPABASE_ANON_KEY='sb_publishable_irBPRKXGuIhGtyElMJoTNQ_Z_8i-pvQ';     //
  <div class="section"><div><h2>Featured dramas</h2><p>Pick a title to open the player.</p></div></div>
  <div class="tiles wide" id="browseGrid"></div>
  
- <div id="playerWrap" class="card hidden" style="margin-top:18px"><div class="split"><h2 id="playerTitle">Now playing</h2><button class="ghost small" onclick="stopDrama()">Close player</button></div><div class="vstat">Now playing <b id="playingName">—</b> <span id="playStatus"></span><button id="playToggle" class="ghost small" onclick="toggleDrama()" aria-label="Pause or resume">Ⅱ</button></div><div id="epBar" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"></div><div class="player">
+ <div id="playerWrap" class="card hidden" style="margin-top:18px"><div class="split"><h2 id="playerTitle">Now playing</h2><button class="ghost small" onclick="shareEpisode()">Share episode</button><button class="ghost small" onclick="stopDrama()">Close player</button></div><div class="vstat">Now playing <b id="playingName">—</b> <span id="playStatus"></span><button id="playToggle" class="ghost small" onclick="toggleDrama()" aria-label="Pause or resume">Ⅱ</button></div><div id="epBar" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"></div><div class="player">
  <video id="dramaVideo" controls playsinline webkit-playsinline preload="metadata" poster="" controlsList="nodownload">
   <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
   Your browser does not support HTML5 video.
@@ -429,10 +429,10 @@ const SUPABASE_ANON_KEY='sb_publishable_irBPRKXGuIhGtyElMJoTNQ_Z_8i-pvQ';     //
 <section class="page" id="admin">
 <div id="adminStatus" class="card" style="max-width:560px"><h2>Admin console</h2><p class="muted" id="adminStatusText">Checking admin access…</p></div>
 <div id="adminGate" class="card hidden" style="max-width:460px"><h2>Admin sign-in</h2><p class="muted">Only accounts listed as admins can manage dramas.</p>
- <form onsubmit="adminLogin(event)"><label class="muted" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="username"><label class="muted" for="aPass">Password</label><input class="field" id="aPass" type="password" required autocomplete="current-password"><button type="submit">Sign in</button> <button type="button" class="ghost hidden" id="gateOut" onclick="adminLogout()">Sign out</button><div class="notice" id="aMsg" hidden style="user-select:text;word-break:break-word"></div></form></div>
+ <form onsubmit="adminLogin(event)"><label class="muted" for="aEmail">Email</label><input class="field" id="aEmail" type="email" required autocomplete="username"><label class="muted" for="aPass">Password</label><input class="field" id="aPass" type="password" required autocomplete="current-password"><button type="submit">Sign in</button> <button type="button" class="ghost hidden" id="gateOut" onclick="wpSignOut(this)">Sign out</button><div class="notice" id="aMsg" hidden style="user-select:text;word-break:break-word"></div></form></div>
 <div id="adminBody">
 <div class="card" style="margin-bottom:16px">
- <div class="split"><div><h2 style="font-size:20px">Drama library</h2><p class="muted" style="margin:0">Add full dramas and new episodes. Anything marked Live appears on Home and Explore for every visitor.</p></div><div style="display:flex;gap:10px;align-items:center"><span class="muted" id="adminWho" style="font-size:12px"></span><button class="ghost small" id="logoutBtn" onclick="adminLogout()">Sign out</button></div></div>
+ <div class="split"><div><h2 style="font-size:20px">Drama library</h2><p class="muted" style="margin:0">Add full dramas and new episodes. Anything marked Live appears on Home and Explore for every visitor.</p></div><div style="display:flex;gap:10px;align-items:center"><span class="muted" id="adminWho" style="font-size:12px"></span><button class="ghost small" id="logoutBtn" onclick="wpSignOut(this)">Sign out</button></div></div>
  <div class="actionrow" style="margin:16px 0"><button id="tabFull" onclick="adminTab('full')">Add full drama</button><button id="tabEp" class="ghost" onclick="adminTab('ep')">Add episodes</button></div>
  <form id="fullForm" onsubmit="addFullDrama(event)"><label class="muted" for="fTitle">Drama title</label><input class="field" id="fTitle" required maxlength="80">
   <label class="muted" for="fPoster">Poster image (landscape 3:2, up to 5 MB)</label><input class="field" id="fPoster" type="file" accept="image/*" required>
@@ -691,13 +691,13 @@ function renderTiles(q){q=(q||'').trim().toLowerCase();const t=(d,i)=>`<button c
 const _sd=startDrama;startDrama=function(name){const d=DRAMAS.find(x=>x.t===name),v=$('dramaVideo'),u=(d&&d.video)||SAMPLE;if(v.getAttribute('src')!==u){v.src=u;v.load()}_sd(name)};
 async function loadDramas(){if(!sb)return;let r=await sb.from('dramas').select('*, episodes(id,ep_number,title,video_url,published)').eq('published',true).order('created_at',{ascending:false});
   if(r.error)r=await sb.from('dramas').select('*').eq('published',true).order('created_at',{ascending:false});
-  if(!r.error&&r.data){DRAMAS=r.data.map(x=>({id:x.id,t:x.title,src:x.poster_url,video:x.video_url,eps:(x.episodes||[]).filter(p=>p.published&&p.video_url).sort((p,q)=>p.ep_number-q.ep_number).map(p=>({n:p.ep_number,title:p.title,video:p.video_url}))}));renderTiles($('q').value)}}
+  if(!r.error&&r.data){DRAMAS=r.data.map(x=>({id:x.id,t:x.title,src:x.poster_url,video:x.video_url,eps:(x.episodes||[]).filter(p=>p.published&&p.video_url).sort((p,q)=>p.ep_number-q.ep_number).map(p=>({n:p.ep_number,title:p.title,video:p.video_url}))}));renderTiles($('q').value);if(window.wpOpenShared)wpOpenShared()}}
  let CUR=null;
  const epUrl=(d,i)=>d&&d.eps&&d.eps.length?d.eps[i].video:((d&&d.video)||null);
  function renderEps(){const d=CUR&&CUR.d,eps=(d&&d.eps)||[];$('epBar').classList.toggle('hidden',eps.length<2);$('epBar').innerHTML=eps.map((p,i)=>`<button class="epb ghost ${i===CUR.i?'on':''}" title="${safeText(p.title||'')}" onclick="playEp(${i})">Ep ${p.n}</button>`).join('');if(eps.length)$('playingName').textContent=d.t+' · Episode '+eps[CUR.i].n}
- function playEp(i){if(!CUR||!CUR.d)return;CUR.i=i;const v=$('dramaVideo');v.src=epUrl(CUR.d,i);v.load();v.play().catch(()=>{});renderEps()}
- $('dramaVideo').addEventListener('ended',()=>{if(CUR&&CUR.d&&CUR.d.eps&&CUR.i<CUR.d.eps.length-1)playEp(CUR.i+1)});
- startDrama=function(name){const d=DRAMAS.find(x=>x.t===name),v=$('dramaVideo');CUR={d,i:0};const u=epUrl(d,0);if(!u){alert('This drama is not available to watch yet.');return}if(v.getAttribute('src')!==u){v.src=u;v.load()}_sd(name);renderEps()};
+ function playEp(i){if(!CUR||!CUR.d)return;CUR.i=i;const v=$('dramaVideo');v.src=epUrl(CUR.d,i);v.load();renderEps();wpPlayEpisode()}
+ $('dramaVideo').addEventListener('ended',()=>{if(CUR&&CUR.d&&CUR.d.eps&&CUR.i<CUR.d.eps.length-1){const next=CUR.i+1;setTimeout(()=>playEp(next),0)}});
+ startDrama=function(name,i){i=i||0;const d=DRAMAS.find(x=>x.t===name),v=$('dramaVideo');CUR={d,i};const u=epUrl(d,i);if(!u){alert('This drama is not available to watch yet.');return}if(v.getAttribute('src')!==u){v.src=u;v.load()}_sd(name);renderEps()};
  const msg=(id,t)=>{const e=$(id);e.textContent=t;e.hidden=!t};
  const show=(id,on)=>$(id).classList.toggle('hidden',!on);
  function adminState(m,t){show('adminStatus',m==='loading'||m==='off');show('adminGate',m==='gate');show('adminBody',m==='admin');if(t)$('adminStatusText').textContent=t}
@@ -715,6 +715,13 @@ async function loadDramas(){if(!sb)return;let r=await sb.from('dramas').select('
   if(error){msg('aMsg','Sign-in failed: '+error.message);return}$('aPass').value='';
   if(!await askCode('Confirm it is you to open the admin console.')){await sb.auth.signOut();msg('aMsg','Sign-in was not completed. Enter the email code to sign in.');refreshAuth();return}
   refreshAuth()}
+ /* Sign out this device even if the server call fails or hangs */
+ async function wpSignOut(btn){
+  if(btn){btn.disabled=true;btn.textContent='Signing out…'}
+  try{const r=await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(res=>setTimeout(()=>res({error:{message:'timed out'}}),4000))]);
+   if(r.error)console.warn('[WatchPod sign out]',r.error.message)}catch(e){console.warn('[WatchPod sign out]',e.message)}
+  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.replace(location.pathname)}
  async function adminLogout(){await sb.auth.signOut();refreshAuth();loadDramas()}
  function adminTab(t){show('fullForm',t==='full');show('epForm',t==='ep');$('tabFull').classList.toggle('ghost',t!=='full');$('tabEp').classList.toggle('ghost',t!=='ep')}
  let AD=[];
@@ -766,13 +773,13 @@ async function sync(){if(!sb)return;
  else{Object.assign(state,{coins:0,watchCoins:0,adCount:0,adCycleStart:null,lastWaveAt:null,history:[],orders:[]});ISADMIN=false}
  renderAuth();render()}
 const PF_STEPS=['Pending','Approved','Preparing','Shipped','Delivered'];
-const PF_SIGNED_OUT=`<h2>Sign in or create an account</h2><p class="muted">Watching is free for everyone. An account lets you earn, keep and redeem PodCoins on any device.</p><form onsubmit="signIn(event)"><label class="muted" for="pEmail">Email</label><input class="field" id="pEmail" type="email" required autocomplete="username"><label class="muted" for="pPass">Password (6+ characters)</label><input class="field" id="pPass" type="password" required minlength="6" autocomplete="current-password"><div class="actionrow"><button type="submit">Sign in</button><button type="button" class="ghost" onclick="signUp()">Create account</button></div></form><div class="notice" id="pMsg" hidden></div>`;
+const PF_SIGNED_OUT=`<h2>Sign in or create an account</h2><p class="muted">Watching is free for everyone. An account lets you earn, keep and redeem PodCoins on any device.</p><form onsubmit="signIn(event)"><label class="muted" for="pEmail">Email</label><input class="field" id="pEmail" type="email" required autocomplete="username"><label class="muted" for="pPass">Password (6+ characters)</label><input class="field" id="pPass" type="password" required minlength="6" autocomplete="current-password"><div class="actionrow"><button type="submit">Sign in</button><button type="button" class="ghost" onclick="signUp()">Create account</button></div><button type="button" class="link" onclick="openReset()">Forgot password?</button></form><div class="notice" id="pMsg" hidden></div>`;
 function renderAuth(){
  const c=$('authCard');
  if(!USER){c.className='card';c.style.maxWidth='460px';c.innerHTML=PF_SIGNED_OUT;return}
  c.className='pf';c.style.maxWidth='';
  const email=USER.email||('+'+USER.phone),name=(state.displayName||'').trim(),shown=name||String(email).split('@')[0],initial=shown.charAt(0).toUpperCase()||'?';
- c.innerHTML=`<header class="pf-head"><div class="pf-av" aria-hidden="true">${safeText(initial)}</div><div class="pf-id"><h2>${safeText(shown)}</h2><p>${safeText(email)}</p></div>${ISADMIN?'<button class="ghost small" onclick="go(\'admin\')">Admin console</button>':''}<button class="ghost small" onclick="sb.auth.signOut()">Sign out</button></header>
+ c.innerHTML=`<header class="pf-head"><div class="pf-av" aria-hidden="true">${safeText(initial)}</div><div class="pf-id"><h2>${safeText(shown)}</h2><p>${safeText(email)}</p></div>${ISADMIN?'<button class="ghost small" onclick="go(\'admin\')">Admin console</button>':''}<button class="ghost small" onclick="wpSignOut(this)">Sign out</button></header>
  <div id="pfDash"></div>
  <section class="card pf-set"><h2>Display name</h2><p class="muted">This is the name shown on your profile.</p><div class="pf-nameRow"><input class="field" id="pName" maxlength="40" aria-label="Display name" value="${safeText(state.displayName||'')}"><button onclick="saveName()">Save name</button></div><div class="notice" id="pMsg" hidden></div></section>`;
  renderDash()}
@@ -968,7 +975,7 @@ var WP_OFFERWALL_URL='';
    - Coins are NOT earned while the ad plays (state.watchRunning stays false).
    - If the ad cannot load (ad blocker, no fill, slow network) the drama just starts normally. */
 var WP_VAST_URL='https://faithfuloccasion.com/dEm/FWzUd.GONyvcZIGUUY/SebmP9qu/ZnUjlrkyPVT/ct3rMQDuEF1-M-Dlk/tYN/zwc/wJMkT/UHxfMWyyZEs/aEWL1ZpZd/Dj0cxB';
-var WP_AD_COOLDOWN_MS=3*60*1000;   /* at most one ad every 3 minutes */
+var WP_AD_COOLDOWN_MS=0;            /* 0 = an ad before every episode */
 var WP_AD_LOAD_TIMEOUT_MS=8000;    /* give up waiting for an ad after 8s */
 var WP_AD_MAX_MS=120000;           /* hard stop for any ad */
 (function(){
@@ -1025,7 +1032,11 @@ var WP_AD_MAX_MS=120000;           /* hard stop for any ad */
     try{
      var w=slot.clientWidth||640,h=slot.clientHeight||360;
      m.init(w,h,ima.ViewMode.NORMAL);m.start()}catch(err){finish(true,'ad could not start')}},false);
-   AD.loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR,function(ev){var er=ev&&ev.getError&&ev.getError();finish(true,'ad request failed: '+(er&&er.getMessage?er.getMessage():'unknown'))},false);
+   var retried=false;
+   AD.loader.addEventListener(ima.AdErrorEvent.Type.AD_ERROR,function(ev){var er=ev&&ev.getError&&ev.getError();
+    /* empty or failed response: ask once more before giving up */
+    if(!retried&&AD.active){retried=true;dbg('no ad, trying once more');AD.loader.contentComplete();AD.loader.requestAds(req);return}
+    finish(true,'ad request failed: '+(er&&er.getMessage?er.getMessage():'unknown'))},false);
    var req=new ima.AdsRequest();req.adTagUrl=WP_VAST_URL;
    req.linearAdSlotWidth=slot.clientWidth||640;req.linearAdSlotHeight=slot.clientHeight||360;
    req.nonLinearAdSlotWidth=req.linearAdSlotWidth;req.nonLinearAdSlotHeight=Math.round(req.linearAdSlotHeight/3);
@@ -1037,12 +1048,12 @@ var WP_AD_MAX_MS=120000;           /* hard stop for any ad */
 
  /* Wrap the existing startDrama: show the ad first, then start the drama. */
  var baseStart=startDrama;
- startDrama=function(name){
-  if(!ready())return baseStart(name);
+ startDrama=function(name,i){
+  if(!ready())return baseStart(name,i);
   var v=$('dramaVideo');
   /* run the normal setup (opens the player, picks the episode) but hold back playback */
   v.play=function(){return new Promise(function(){})};
-  try{baseStart(name)}finally{delete v.play}
+  try{baseStart(name,i)}finally{delete v.play}
   if($('playerWrap').classList.contains('hidden'))return; /* drama not available: no ad */
   if(typeof state!=='undefined'){state.watchRunning=false;state.watchLastTick=null}
   run(function(){
@@ -1051,11 +1062,100 @@ var WP_AD_MAX_MS=120000;           /* hard stop for any ad */
     if(typeof state!=='undefined'){state.watchRunning=false;state.watchLastTick=null}
     $('playStatus').textContent='Tap play on the video to begin playback'})})};
 
+ /* Show the ad before every later episode too (Ep buttons and autoplay). */
+ window.wpPlayEpisode=function(){
+  var v=$('dramaVideo');
+  if(AD.active)finish(false);
+  function play(){
+   v.play().then(function(){$('playStatus').textContent='Playing'}).catch(function(){
+    $('playStatus').textContent='Tap play on the video to begin playback'})}
+  if(!ready())return play();
+  v.pause();
+  if(typeof state!=='undefined'){state.watchRunning=false;state.watchLastTick=null}
+  run(play)};
+
  /* Closing the player or leaving the Browse page cancels the ad without starting the drama. */
  var baseStop=stopDrama;
  stopDrama=function(){if(AD.active)finish(false);baseStop()};
  var baseGo=go;
  go=function(page){if(AD.active&&page!=='browse')finish(false);baseGo(page)};
 })();
+</script>
+<div id="resetBox" class="codeBox" hidden><form class="card" onsubmit="resetSubmit(event)"><h2>Reset your password</h2>
+<div id="rStep1"><label class="muted" for="rEmail">Email</label><input class="field" id="rEmail" type="email" autocomplete="username"></div>
+<div id="rStep2" hidden><label class="muted" for="rCode">Code from your email</label><input class="field" id="rCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+<label class="muted" for="rPass">New password (6+ characters)</label><input class="field" id="rPass" type="password" autocomplete="new-password">
+<label class="muted" for="rPass2">Type it again</label><input class="field" id="rPass2" type="password" autocomplete="new-password"></div>
+<div class="actionrow"><button type="submit" id="rBtn">Send code</button><button type="button" class="ghost" id="rResend" onclick="resetSend()" hidden>Resend code</button><button type="button" class="ghost" onclick="closeReset()">Cancel</button></div>
+<div class="notice" id="rMsg" hidden></div></form></div>
+<script>
+/* Forgot password: email a code, check it, save the new password */
+let resetEmail='',resetVerified=false;
+function openReset(){
+ if(!sb)return;
+ resetEmail='';resetVerified=false;
+ $('resetBox').querySelector('form').reset();
+ $('rEmail').value=$('pEmail').value.trim();
+ $('rStep1').hidden=false;$('rStep2').hidden=true;$('rResend').hidden=true;$('rBtn').textContent='Send code';
+ msg('rMsg','');$('resetBox').hidden=false;$('rEmail').focus()}
+async function resetSend(){
+ const email=resetEmail||$('rEmail').value.trim();
+ if(!/^\S+@\S+\.\S+$/.test(email))return msg('rMsg','Enter your email address.');
+ $('rBtn').disabled=$('rResend').disabled=true;
+ const{error}=await sb.auth.resetPasswordForEmail(email);
+ $('rBtn').disabled=$('rResend').disabled=false;
+ if(error)return msg('rMsg','Could not send the code: '+error.message);
+ resetEmail=email;
+ $('rStep1').hidden=true;$('rStep2').hidden=false;$('rResend').hidden=false;$('rBtn').textContent='Save new password';
+ msg('rMsg','If an account exists for '+email+', we sent it a code.');$('rCode').focus()}
+async function resetSubmit(e){
+ e.preventDefault();
+ if(!resetEmail)return resetSend();
+ const token=$('rCode').value.replace(/\s/g,''),password=$('rPass').value;
+ if(!resetVerified&&token.length<6)return msg('rMsg','Enter the code from your email.');
+ if(password.length<6)return msg('rMsg','Use at least 6 characters.');
+ if(password!==$('rPass2').value)return msg('rMsg','The two passwords do not match.');
+ $('rBtn').disabled=true;
+ try{
+  if(!resetVerified){
+   const{error}=await sb.auth.verifyOtp({email:resetEmail,token,type:'recovery'});
+   if(error)return msg('rMsg','That code is wrong or has expired.');
+   resetVerified=true}
+  const{error}=await sb.auth.updateUser({password});
+  if(error)return msg('rMsg','Could not save: '+error.message);
+  resetVerified=false;$('resetBox').hidden=true;
+  alert('Your password was changed. You are now signed in.')
+ }finally{$('rBtn').disabled=false}}
+async function closeReset(){
+ $('resetBox').hidden=true;
+ if(resetVerified){resetVerified=false;await sb.auth.signOut()}}
+</script>
+<script>
+/* Share links: ?drama=ID&ep=NUMBER */
+async function shareEpisode(){
+ if(!CUR||!CUR.d)return;
+ const d=CUR.d,ep=d.eps&&d.eps.length?d.eps[CUR.i].n:null;
+ const url=location.origin+location.pathname+'?drama='+encodeURIComponent(d.id)+(ep===null?'':'&ep='+ep);
+ const title=d.t+(ep===null?'':' · Episode '+ep);
+ if(navigator.share){try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);$('playStatus').textContent='Link copied'}catch(e){prompt('Copy this link:',url)}
+}
+let sharedDone=false;
+window.wpOpenShared=function(){
+ const q=new URLSearchParams(location.search),id=q.get('drama');
+ if(sharedDone||!id||!DRAMAS.length)return;
+ sharedDone=true;
+ const d=DRAMAS.find(x=>String(x.id)===id);
+ if(!d)return alert('This drama is not available.');
+ const i=Math.max(0,(d.eps||[]).findIndex(p=>String(p.n)===q.get('ep')));
+ /* a tap is needed so the browser allows the ad and video to play with sound */
+ const box=document.createElement('div');box.className='codeBox';
+ box.innerHTML='<div class="card"><h2></h2><div class="actionrow"><button>Watch now</button><button class="ghost">Not now</button></div></div>';
+ box.querySelector('h2').textContent=d.t+(d.eps&&d.eps.length?' · Episode '+d.eps[i].n:'');
+ const[watch,close]=box.querySelectorAll('button');
+ watch.onclick=()=>{box.remove();startDrama(d.t,i)};close.onclick=()=>box.remove();
+ document.body.appendChild(box);
+};
+wpOpenShared();
 </script>
 </body></html>
