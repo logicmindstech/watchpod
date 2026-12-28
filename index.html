@@ -1342,4 +1342,55 @@ panel.addEventListener('submit',e=>{if(!load)return;
  n.value=('Network: '+$('deliveryNetwork').value+'. '+rest).trim()},true);
 })();
 </script>
+<!-- WatchPod watermark: logo triangle + viewer ID over episodes -->
+<style>
+.wp-fs{position:relative}
+.wp-mark{position:absolute;left:0;top:0;z-index:5;display:flex;align-items:center;gap:4px;pointer-events:none;user-select:none;opacity:.3;white-space:nowrap;transition:transform 1.2s ease}
+.wp-mark[hidden]{display:none}
+.wp-mark svg{width:15px;height:15px;filter:blur(1px)}
+.wp-mark span{font:600 10px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){.wp-mark{transition:none}}
+</style>
+<script>
+(function(){
+  var v=document.getElementById('dramaVideo'), ad=document.getElementById('wpAdBox');
+  if(!v) return;
+  var mark=document.createElement('div');
+  mark.className='wp-mark'; mark.hidden=true; mark.setAttribute('aria-hidden','true');
+  mark.innerHTML='<svg viewBox="0 0 40 40"><path fill="#a55bff" d="M5 6.5v27a2 2 0 0 0 3 1.7l25-13.5a2 2 0 0 0 0-3.4L8 4.8A2 2 0 0 0 5 6.5z"/></svg><span></span>';
+  v.parentElement.appendChild(mark);
+  var id='', turn=0;
+
+  // Position inside the picture itself (not the black bars), above the subtitle area
+  function move(){
+    if(mark.hidden) return;
+    var bw=v.clientWidth, bh=v.clientHeight;
+    var r=(v.videoWidth/v.videoHeight)||(bw/bh);
+    var w=Math.min(bw,bh*r), h=w/r;
+    var x0=v.offsetLeft+(bw-w)/2, y0=v.offsetTop+(bh-h)/2;
+    // mostly near the edges, every 4th move toward the middle
+    var mid=(++turn%4===0);
+    var fx=mid?0.3+Math.random()*0.4:(Math.random()<0.5?Math.random()*0.2:0.8+Math.random()*0.2);
+    var fy=mid?0.25+Math.random()*0.35:Math.random()*0.7;
+    var x=x0+6+fx*Math.max(0,w-mark.offsetWidth-12);
+    var y=y0+6+fy*Math.max(0,h-mark.offsetHeight-12);
+    mark.style.transform='translate('+x+'px,'+y+'px)';
+  }
+  function refresh(){
+    mark.hidden=!id || !v.videoWidth || (ad && !ad.hidden);
+    move();
+  }
+  function setUser(session){
+    id=session&&session.user?session.user.id.slice(0,8):'';
+    mark.querySelector('span').textContent=id;
+    refresh();
+  }
+  sb.auth.getSession().then(function(r){setUser(r.data.session)});
+  sb.auth.onAuthStateChange(function(e,s){setUser(s)});
+  ['loadedmetadata','playing','emptied'].forEach(function(e){v.addEventListener(e,refresh)});
+  window.addEventListener('resize',move);
+  if(ad) new MutationObserver(refresh).observe(ad,{attributes:true,attributeFilter:['hidden']});
+  setInterval(move,10000);
+})();
+</script>
 </body></html>
