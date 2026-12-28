@@ -1317,4 +1317,29 @@ $('trList').addEventListener('click',async e=>{const id=e.target.dataset.del;if(
 loadTrailers();
 })();
 </script>
+<script>
+/* Mobile load rewards: any item with "load" in its name needs only name, number and network */
+(()=>{
+const panel=$('deliveryPanel'),ids=['deliveryAddress','deliveryCity','deliveryProvince','deliveryPostal'];
+const box=document.createElement('div');box.hidden=true;
+box.innerHTML='<label class="muted" for="deliveryNetwork">Mobile network *</label><select class="field" id="deliveryNetwork"><option value="">Choose your network</option><option>Globe</option><option>TM</option><option>Smart</option><option>TNT</option><option>DITO</option></select>';
+$('deliveryPhone').parentNode.after(box);
+const title=panel.querySelector('h2'),help=title.nextElementSibling,was=[title.textContent,help.textContent];
+let load=false;
+const open=redeemItem;
+redeemItem=function(id){const it=state.items.find(x=>x.id===id);load=!!it&&/\bload\b/i.test(it.name);
+ panel.querySelector('form').reset();
+ ids.forEach(i=>{const e=$(i);e.parentNode.hidden=load;e.required=!load});
+ box.hidden=!load;$('deliveryNetwork').required=load;
+ title.textContent=load?'Load details':was[0];
+ help.textContent=load?'Enter the mobile number that will receive the load. Please check it carefully.':was[1];
+ open(id)};
+panel.addEventListener('submit',e=>{if(!load)return;
+ const num=$('deliveryPhone').value.replace(/[\s-]/g,'');
+ if(!/^(09|\+639)\d{9}$/.test(num)){e.preventDefault();e.stopPropagation();alert('Enter a valid mobile number, such as 09XX XXX XXXX.');return}
+ ids.forEach(i=>$(i).value='N/A');
+ const n=$('deliveryNotes'),rest=n.value.replace(/^Network: \w+\.?\s*/,'');
+ n.value=('Network: '+$('deliveryNetwork').value+'. '+rest).trim()},true);
+})();
+</script>
 </body></html>
