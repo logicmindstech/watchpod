@@ -465,8 +465,8 @@ const SUPABASE_ANON_KEY='sb_publishable_irBPRKXGuIhGtyElMJoTNQ_Z_8i-pvQ';     //
 <div id="adminBody">
 <div class="card" style="margin-bottom:16px"><h2 style="font-size:20px">Next Attraction trailers</h2>
  <label class="muted" for="trTitle">Title</label><input class="field" id="trTitle">
- <label class="muted" for="trVideo">Trailer link (YouTube, or a direct .mp4)</label><input class="field" id="trVideo" type="url">
- <label class="muted" for="trPoster">Poster image link (optional for YouTube)</label><input class="field" id="trPoster" type="url">
+ <label class="muted" for="trVideo">Trailer video (MP4 or WebM, up to 50 MB)</label><input class="field" id="trVideo" type="file" accept="video/mp4,video/webm">
+ <label class="muted" for="trPoster">Poster image (optional, up to 5 MB)</label><input class="field" id="trPoster" type="file" accept="image/jpeg,image/png,image/webp">
  <button onclick="addTrailer()">Add trailer</button><p class="muted" id="trMsg" role="status"></p><div id="trList"></div></div>
 <div class="card" style="margin-bottom:16px">
  <div class="split"><div><h2 style="font-size:20px">Drama library</h2><p class="muted" style="margin:0">Add full dramas and new episodes. Anything marked Live appears on Home and Explore for every visitor.</p></div><div style="display:flex;gap:10px;align-items:center"><span class="muted" id="adminWho" style="font-size:12px"></span><button class="ghost small" id="logoutBtn" onclick="wpSignOut(this)">Sign out</button></div></div>
@@ -1282,17 +1282,30 @@ let TR=[];
 const yt=u=>(u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/)||[])[1];
 async function loadTrailers(){if(!sb)return;const{data,error}=await sb.from('trailers').select('*').order('created_at',{ascending:false});if(error)return;TR=data;
  $('trailerRow').innerHTML=TR.map((t,i)=>{const img=t.poster_url||(yt(t.video_url)?`https://i.ytimg.com/vi/${yt(t.video_url)}/hqdefault.jpg`:'');
-  return `<button class="tile" data-i="${i}" aria-label="Play trailer: ${safeText(t.title)}">${img?`<img src="${safeText(img)}" alt="" loading="lazy">`:safeText(t.title)}</button>`}).join('')||'<p class="empty">Trailers are coming soon.</p>';
+  return `<button class="tile" data-i="${i}" aria-label="Play trailer: ${safeText(t.title)}">${img?`<img src="${safeText(img)}" alt="" loading="lazy">`:`<video src="${safeText(t.video_url)}#t=1" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover"></video>`}</button>`}).join('')||'<p class="empty">Trailers are coming soon.</p>';
  $('trList').innerHTML=TR.map(t=>`<p>${safeText(t.title)} <button class="ghost small" data-del="${t.id}">Delete</button></p>`).join('')}
 $('trailerRow').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const u=TR[b.dataset.i].video_url,id=yt(u);
  $('trBox').innerHTML=id?`<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>`:`<video src="${safeText(u)}" controls autoplay playsinline></video>`;
  $('trDlg').showModal()});
 $('trDlg').addEventListener('close',()=>$('trBox').innerHTML='');
-window.addTrailer=async()=>{const title=$('trTitle').value.trim(),video_url=$('trVideo').value.trim(),poster_url=$('trPoster').value.trim()||null;
- if(!sb||!title||!video_url.startsWith('https://')){$('trMsg').textContent='Enter a title and an https:// trailer link.';return}
- const{error}=await sb.from('trailers').insert({title,video_url,poster_url});
- $('trMsg').textContent=error?error.message:'Trailer added.';if(!error){$('trTitle').value=$('trVideo').value=$('trPoster').value='';loadTrailers()}};
-$('trList').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id)return;const{error}=await sb.from('trailers').delete().eq('id',id);$('trMsg').textContent=error?error.message:'Trailer deleted.';loadTrailers()});
+const up=async(f,max)=>{if(f.size>max*1048576)throw new Error(f.name+' is over '+max+' MB.');
+ const p=Date.now()+'-'+Math.random().toString(36).slice(2,6)+'-'+f.name.replace(/[^\w.-]/g,'_');
+ const{error}=await sb.storage.from('trailers').upload(p,f,{cacheControl:'31536000'});if(error)throw error;
+ return sb.storage.from('trailers').getPublicUrl(p).data.publicUrl};
+const path=u=>{const m=u&&u.match(/\/object\/public\/trailers\/([^?]+)/);return m?decodeURIComponent(m[1]):null};
+const drop=async urls=>{const p=urls.map(path).filter(Boolean);if(p.length)await sb.storage.from('trailers').remove(p)};
+let busy=false;
+window.addTrailer=async()=>{if(busy)return;const title=$('trTitle').value.trim(),v=$('trVideo').files[0],img=$('trPoster').files[0],say=t=>$('trMsg').textContent=t;
+ if(!sb||!title||!v){say('Enter a title and choose a video file.');return}
+ busy=true;const done=[];say('Uploading… keep this page open.');
+ try{const video_url=await up(v,50);done.push(video_url);
+  let poster_url=null;if(img){poster_url=await up(img,5);done.push(poster_url)}
+  const{error}=await sb.from('trailers').insert({title,video_url,poster_url});if(error)throw error;
+  say('Trailer added.');$('trTitle').value=$('trVideo').value=$('trPoster').value='';loadTrailers()}
+ catch(e){await drop(done);say(e.message)}finally{busy=false}};
+$('trList').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id||!confirm('Delete this trailer?'))return;const t=TR.find(x=>String(x.id)===id);
+ const{error}=await sb.from('trailers').delete().eq('id',id);if(!error&&t)await drop([t.video_url,t.poster_url]);
+ $('trMsg').textContent=error?error.message:'Trailer deleted.';loadTrailers()});
 loadTrailers();
 })();
 </script>
