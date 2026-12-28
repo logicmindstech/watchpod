@@ -1393,4 +1393,11 @@ panel.addEventListener('submit',e=>{if(!load)return;
   setInterval(move,10000);
 })();
 </script>
+<!-- Feature row sits below the hero so it never covers the carousel -->
+<style>
+.feats.below{margin:0;padding:16px clamp(20px,3.5vw,60px);justify-content:center}
+</style>
+<script>
+(function(){var h=document.querySelector('.hero'),f=h&&h.querySelector('.feats');if(f){h.after(f);f.classList.add('below')}})();
+</script>
 </body></html>
